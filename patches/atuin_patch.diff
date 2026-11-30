@@ -20,7 +20,7 @@ index cfe72d5..f4be93b 100644
      #[case::stripe_key("curl foo.com/bar?key=sk_test_1234567890abcdefghijklmnop", "/", false)]
      #[case::secret_dir("echo ohno", "/supasecret", false)]
 diff --git a/crates/atuin/src/command/client/search/keybindings/defaults.rs b/crates/atuin/src/command/client/search/keybindings/defaults.rs
-index 5c637a0..2734a8c 100644
+index 5c637a0..b1649cc 100644
 --- a/crates/atuin/src/command/client/search/keybindings/defaults.rs
 +++ b/crates/atuin/src/command/client/search/keybindings/defaults.rs
 @@ -168,6 +168,9 @@ pub fn default_emacs_keymap(settings: &Settings, keys: &Keys) -> Keymap {
@@ -33,3 +33,13 @@ index 5c637a0..2734a8c 100644
      // --- Numeric shortcuts (alt-1..9 by default, ctrl-1..9 if ctrl_n_shortcuts) ---
      // These return the selection without executing, regardless of enter_accept.
      let num_mod = if settings.ctrl_n_shortcuts {
+@@ -365,6 +368,9 @@ pub fn default_inspector_keymap(settings: &Settings, keys: &Keys) -> Keymap {
+     km.bind(key("t"), Action::InspectStats);
+     km.bind(key("o"), Action::InspectOutput);
+ 
++    // Cd to the directory the inspected command was run in
++    km.bind(key("alt-c"), Action::AcceptCd);
++
+     // Inspector navigation (scrolls text in the output view)
+     km.bind(key("up"), Action::InspectPrevious);
+     km.bind(key("down"), Action::InspectNext);

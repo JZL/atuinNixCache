@@ -1,17 +1,17 @@
 diff --git a/crates/atuin-client/src/history.rs b/crates/atuin-client/src/history.rs
-index d6a2ba90..5c2699e2 100644
+index cfe72d5..f4be93b 100644
 --- a/crates/atuin-client/src/history.rs
 +++ b/crates/atuin-client/src/history.rs
-@@ -596,7 +596,7 @@ impl History {
-     }
+@@ -784,7 +784,7 @@ impl History {
  
+     #[must_use]
      pub fn should_save(&self, settings: &Settings) -> bool {
 -        !(self.command.starts_with(' ')
 +        !(false
              || self.command.is_empty()
              || settings.history_filter.is_match(&self.command)
              || settings.cwd_filter.is_match(&self.cwd)
-@@ -654,7 +654,6 @@ mod tests {
+@@ -844,7 +844,6 @@ mod tests {
      // Test that we don't save history where necessary
      #[rstest]
      #[case::normal("echo foo", "/", true)]
@@ -19,3 +19,17 @@ index d6a2ba90..5c2699e2 100644
      #[case::empty("", "/", false)]
      #[case::stripe_key("curl foo.com/bar?key=sk_test_1234567890abcdefghijklmnop", "/", false)]
      #[case::secret_dir("echo ohno", "/supasecret", false)]
+diff --git a/crates/atuin/src/command/client/search/keybindings/defaults.rs b/crates/atuin/src/command/client/search/keybindings/defaults.rs
+index 5c637a0..2734a8c 100644
+--- a/crates/atuin/src/command/client/search/keybindings/defaults.rs
++++ b/crates/atuin/src/command/client/search/keybindings/defaults.rs
+@@ -168,6 +168,9 @@ pub fn default_emacs_keymap(settings: &Settings, keys: &Keys) -> Keymap {
+     // --- Copy ---
+     km.bind(key("ctrl-y"), Action::Copy);
+ 
++    // --- Cd to the directory the selected command was run in ---
++    km.bind(key("alt-c"), Action::AcceptCd);
++
+     // --- Numeric shortcuts (alt-1..9 by default, ctrl-1..9 if ctrl_n_shortcuts) ---
+     // These return the selection without executing, regardless of enter_accept.
+     let num_mod = if settings.ctrl_n_shortcuts {

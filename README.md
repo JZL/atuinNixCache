@@ -13,7 +13,9 @@ upstream will prebuild for us:
 | `terraform` | **unfree** (BUSL-1.1 since 1.6), so Hydra never builds it and `cache.nixos.org` has nothing — every plain `nix shell nixpkgs#terraform` is a full Go compile. |
 
 The atuin patch (`patches/atuin_patch.diff`) makes atuin save commands that start with a
-leading space (upstream drops them). It's defined here once; the NixOS host consumes this
+leading space (upstream drops them), and binds `alt-c` in the search UI to atuin's built-in
+`accept-cd` action (`cd` to the directory the selected command was run in; stock binding is
+`ctrl-a g`). It's defined here once; the NixOS host consumes this
 flake's output directly, so it installs the exact store path CI prebuilt → cache hit, and
 there is no copy of the override to keep in sync. terraform is *unmodified* stock nixpkgs
 — the only point of having it here is the cache.

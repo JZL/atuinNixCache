@@ -37,6 +37,15 @@
             patches = (previousAttrs.patches or [ ]) ++ [
               ./patches/atuin_patch.diff
             ];
+
+            # atuin >= 18.26 has `stats` tests that parse `[America/Santiago]` timestamps
+            # through jiff, which reads the system zoneinfo database. The Nix sandbox has
+            # no /usr/share/zoneinfo or /etc/zoneinfo, so they panic with "no time zone
+            # database configured". jiff checks $TZDIR first, so point it at tzdata for
+            # the check phase only. Drop this once nixpkgs' atuin does it itself.
+            preCheck = (previousAttrs.preCheck or "") + ''
+              export TZDIR=${pkgs.tzdata}/share/zoneinfo
+            '';
           }
         );
 

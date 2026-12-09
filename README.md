@@ -26,7 +26,8 @@ cache would change its URL and public key everywhere they're pinned, so it stays
 ## How it works
 
 - `flake.nix` overrides `nixpkgs.atuin` with the patch and runs atuin's unit tests on it
-  (nixpkgs stopped running atuin's tests at 18.26.0; the e2e targets are skipped), tracking
+  with cargo-nextest (nixpkgs stopped running atuin's tests at 18.26.0; the e2e targets
+  are skipped), tracking
   `nixos-unstable`, and exposes it as `packages.x86_64-linux.atuin`. It also exposes
   `packages.x86_64-linux.terraform` via a second nixpkgs instance imported with
   `config.allowUnfree = true`.

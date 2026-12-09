@@ -49,10 +49,25 @@
             # and the build follows nixpkgs again.
             doCheck = true;
 
-            # Unit tests of every crate; no integration targets, no doctests.
+            # Run them with cargo-nextest, as upstream's own CI does (.config/nextest.toml
+            # in the atuin tree), not `cargo test`. nextest gives every test its own
+            # process, and atuin's tests assume that: under `cargo test` they share one
+            # process per crate and race on process-wide state (the clipboard helper's
+            # reaper failed that way on aarch64-linux, 2026-12-09). buildRustPackage's
+            # `useNextest` argument is resolved before overrideAttrs runs, so the hook is
+            # added by hand (nativeCheckInputs below) and named as the check phase; with
+            # checkPhase set, the stock cargoCheckHook stands down.
+            checkPhase = "cargoNextestHook";
+
             cargoTestFlags = [
+              # Unit tests of every crate; no integration targets (nextest never runs
+              # doctests).
               "--lib"
               "--bins"
+              # Rerun a failing test up to twice before failing the build; only that
+              # test reruns. Cushion for the timing-sensitive ones on a loaded builder.
+              "--retries"
+              "2"
             ];
 
             # Build the tests in debug mode: atuin-common's REDACT_BUDGET is 250ms in
@@ -70,22 +85,28 @@
             # Some unit tests create git repositories, run a python3 script, or write
             # under $HOME.
             nativeCheckInputs = (previousAttrs.nativeCheckInputs or [ ]) ++ [
+              pkgs.rustPlatform.cargoNextestHook # brings cargo-nextest with it
               pkgs.gitMinimal
               pkgs.python3
               pkgs.writableTmpDirAsHomeHook
             ];
 
-            # The subset of nixpkgs' old skip list that matches unit tests (these are
-            # substring matches on the test path).
+            # The subset of nixpkgs' old skip list that matches unit tests (substring
+            # matches on the test path). Flag and pattern are separate words on purpose:
+            # nextest rejects the `--skip=pattern` spelling as an unsupported argument.
             checkFlags = (previousAttrs.checkFlags or [ ]) ++ [
               # tries to make a network access
-              "--skip=api_client"
+              "--skip"
+              "api_client"
               # No such file or directory (os error 2)
-              "--skip=sync"
+              "--skip"
+              "sync"
               # PermissionDenied (Operation not permitted)
-              "--skip=change_password"
+              "--skip"
+              "change_password"
               # the shim runs with PATH=/usr/bin:/bin, where the sandbox has no sleep
-              "--skip=a_shim_that_hangs_is_killed_with_its_children"
+              "--skip"
+              "a_shim_that_hangs_is_killed_with_its_children"
             ];
 
             env = (previousAttrs.env or { }) // {

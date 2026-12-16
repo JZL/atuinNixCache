@@ -1,24 +1,68 @@
 diff --git a/crates/atuin-client/src/history.rs b/crates/atuin-client/src/history.rs
-index cfe72d5..f4be93b 100644
+index bd47b72..94d51a0 100644
 --- a/crates/atuin-client/src/history.rs
 +++ b/crates/atuin-client/src/history.rs
-@@ -784,7 +784,7 @@ impl History {
+@@ -838,7 +838,7 @@ impl History {
  
      #[must_use]
-     pub fn should_save(&self, settings: &Settings) -> bool {
+     fn should_save_with(&self, settings: &Settings, secrets_filter: bool) -> bool {
 -        !(self.command.starts_with(' ')
 +        !(false
              || self.command.is_empty()
              || settings.history_filter.is_match(&self.command)
              || settings.cwd_filter.is_match(&self.cwd)
-@@ -844,7 +844,6 @@ mod tests {
+@@ -967,7 +967,7 @@ mod tests {
      // Test that we don't save history where necessary
      #[rstest]
      #[case::normal("echo foo", "/", true)]
 -    #[case::leading_space(" echo bar", "/", false)]
++    #[case::leading_space(" echo bar", "/", true)]
      #[case::empty("", "/", false)]
      #[case::stripe_key("curl foo.com/bar?key=sk_test_1234567890abcdefghijklmnop", "/", false)]
      #[case::secret_dir("echo ohno", "/supasecret", false)]
+diff --git a/crates/atuin/src/command/client/history.rs b/crates/atuin/src/command/client/history.rs
+index 2d22a97..643acb8 100644
+--- a/crates/atuin/src/command/client/history.rs
++++ b/crates/atuin/src/command/client/history.rs
+@@ -418,7 +418,7 @@ fn build_starting_history(
+     cwd: Option<&Path>,
+     at: Option<Timestamp>,
+ ) -> Option<History> {
+-    if command.is_empty() || command.starts_with(' ') {
++    if command.is_empty() {
+         return None;
+     }
+ 
+@@ -1395,6 +1395,29 @@ mod tests {
+         );
+     }
+ 
++    // Patched behaviour: a command typed with a leading space goes through the whole start
++    // path (build, filters, database write) and is stored with the space intact.
++    #[rstest]
++    #[tokio::test]
++    async fn handle_start_saves_command_with_leading_space(
++        #[future] db: Sqlite,
++        settings: Settings,
++    ) {
++        let db = db.await;
++
++        let h = make_starting_history(&settings, " echo bar", None, None, None, None, None)
++            .expect("a leading-space command must not be dropped");
++        handle_start(&db, &h).await;
++
++        let history = db
++            .before(Timestamp::now() + jiff::SignedDuration::from_secs(1), 1)
++            .await
++            .unwrap()
++            .pop()
++            .unwrap();
++        assert_eq!(history.command, " echo bar");
++    }
++
+     #[rstest]
+     #[case::malformed_named_placeholder(r#"{"command":"{command}","key":"value"}"#)]
+     #[case::single_command("{command}")]
 diff --git a/crates/atuin/src/command/client/search/keybindings/defaults.rs b/crates/atuin/src/command/client/search/keybindings/defaults.rs
 index 5c637a0..b1649cc 100644
 --- a/crates/atuin/src/command/client/search/keybindings/defaults.rs
